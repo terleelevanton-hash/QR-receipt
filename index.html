@@ -174,11 +174,6 @@
   }
   .ghost-btn:hover{color:#fff; border-color:#55506e; background:rgba(255,255,255,.04)}
 
-  .progress-wrap{margin-top:22px; border-top:1px dashed var(--line); padding-top:16px}
-  .progress-lab{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:9px}
-  .progress-lab b{color:var(--text)}
-  .progress{height:10px; border-radius:99px; background:#100f16; border:1px solid var(--line); overflow:hidden}
-  .progress > i{display:block; height:100%; width:0%; background:repeating-linear-gradient(90deg, var(--accent) 0 14px, #a68bff 14px 20px); transition:width .6s cubic-bezier(.2,.9,.25,1)}
 
   /* ---------- history ---------- */
   .history{margin-top:20px}
@@ -341,11 +336,11 @@
 <header class="topbar">
   <div class="logo">
     <div class="logo-badge">🧾</div>
-    <div>Чек мыслей<small>терминал № 100.000</small></div>
+    <div>Чек мыслей<small>терминал мыслей</small></div>
   </div>
-  <div class="counter-pill" title="Сколько мыслей уже выбито">
-    <div class="lab">уже собрано<br><b>из 100.000</b></div>
-    <div class="num" id="topCounter">1.744</div>
+  <div class="counter-pill" title="Сколько чеков уже выбито">
+    <div class="lab">выбито<br>чеков</div>
+    <div class="num" id="topCounter">0</div>
   </div>
 </header>
 
@@ -357,7 +352,7 @@
   <!-- ============ LEFT: form ============ -->
   <section>
     <h1>Оставь мысль.<br><span class="thin">Получи</span> <span class="accent">чек.</span></h1>
-    <p class="lead">Введи свою мысль — терминал выбьет чек с датой, порядковым номером, QR-кодом и штрих-кодом. Как в настоящем магазине, только товар — <b>мысль № <span id="nextNumLead">1.745</span></b> из <b>100.000</b>.</p>
+    <p class="lead">Введи свою мысль — терминал выбьет чек с датой, порядковым номером, QR-кодом и штрих-кодом. Как в настоящем магазине, только товар — <b>мысль № <span id="nextNumLead">1</span></b>. Номер будет расти с каждым чеком — до бесконечности.</p>
 
     <form class="panel" id="thoughtForm" autocomplete="off">
       <div class="field-lab">
@@ -389,14 +384,6 @@
         <button class="ghost-btn" id="randomBtn" type="button">🎲 Случайно</button>
         <button class="ghost-btn" id="downloadBtn" type="button">⬇ PNG</button>
         <button class="ghost-btn" id="copyBtn" type="button">⧉ Текст</button>
-      </div>
-
-      <div class="progress-wrap">
-        <div class="progress-lab">
-          <span>Прогресс к 100.000</span>
-          <span><b id="progressNum">1.744</b> / 100.000</span>
-        </div>
-        <div class="progress"><i id="progressBar"></i></div>
       </div>
     </form>
 
@@ -447,9 +434,7 @@
         <div class="rec-divider"></div>
 
         <div class="rec-num">
-          <span>МЫСЛЬ № <span id="recNum">1.745</span></span>
-          <span class="slash">/</span>
-          <span>100.000</span>
+          <span>МЫСЛЬ № <span id="recNum">1</span></span>
         </div>
 
         <div class="rec-barcode" id="barcodeBox" aria-hidden="true"></div>
@@ -465,7 +450,7 @@
 
 <footer>
   <span><b>Чек мыслей</b> — терминал, который печатает мысли вместо покупок.</span>
-  <span>Идея чека вдохновлена проектом <b>idikudahochesh.ru</b> (счётчик 100.000 мыслей).</span>
+  <span>Идея чека вдохновлена проектом <b>idikudahochesh.ru</b> (счётчик мыслей без ограничений).</span>
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
@@ -516,7 +501,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
   }
 
   /* ---------- state ---------- */
-  var BASE_COUNTER = 1744;
+  var BASE_COUNTER = 0;
   var counter = storeGet("chekCounter", BASE_COUNTER);           // last issued number
   var nickname = storeGet("chekNick", "");
   var domain   = storeGet("chekDomain", "");
@@ -734,8 +719,6 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     $("charCount").textContent = thoughtInput.value.length;
     $("topCounter").textContent = fmt(counter);
     $("nextNumLead").textContent = fmt(counter + 1);
-    $("progressNum").textContent = fmt(counter);
-    $("progressBar").style.width = Math.max(0.6, Math.min(100, counter / 1000)) + "%";
 
     if(issuedNumber !== null){
       statusPill.classList.add("done");
@@ -859,7 +842,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
       "",
       "Оставить мысль: " + (domain || "mysli.chek"),
       "---------------------------",
-      "МЫСЛЬ № " + fmt(currentNumber()) + "  /  100.000"
+      "МЫСЛЬ № " + fmt(currentNumber())
     ];
     return lines.join("\n");
   }
@@ -986,10 +969,6 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
     ctx.font = '700 44px "Courier New", monospace';
     ctx.textAlign = "left";
     ctx.fillText("МЫСЛЬ № " + fmt(currentNumber()), pad, y + 10);
-    ctx.textAlign = "center";
-    ctx.fillText("/", W / 2, y + 10);
-    ctx.textAlign = "right";
-    ctx.fillText("100.000", W - pad, y + 10);
     y += 92;
 
     var widths = barcodeWidths(qrSeed(), innerW, 10);
