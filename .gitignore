@@ -1,0 +1,16 @@
+# Python virtual env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# OCR outputs
+ocr_output.txt
+*_output.txt
+*_output.json
+
+# Editor / OS
+.DS_Store
+*.log
