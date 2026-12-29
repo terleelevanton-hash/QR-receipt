@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR-чек — ваша мысль как кассовый чек</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo">🧾</span>
+      <div>
+        <h1>QR-чек</h1>
+        <p>напечатайте мысль — получите кассовый чек с QR-кодом</p>
+      </div>
+    </div>
+    <button id="randomBtn" class="ghost-btn" title="Случайная мысль">🎲 Случайная мысль</button>
+  </header>
+
+  <main class="layout">
+    <!-- ============ EDITOR ============ -->
+    <section class="editor" aria-label="Редактор чека">
+      <label class="field">
+        <span>Название магазина</span>
+        <input id="store" type="text" value="МЫСЛЕМАРТ" maxlength="22" />
+      </label>
+
+      <label class="field">
+        <span>Слоган / адрес</span>
+        <input id="slogan" type="text" value="мысли оптом и в розницу · г. Голова" maxlength="40" />
+      </label>
+
+      <label class="field">
+        <span>Кассир</span>
+        <input id="cashier" type="text" value="Кассир: 007" maxlength="22" />
+      </label>
+
+      <label class="field grow">
+        <span>Ваша мысль</span>
+        <textarea id="thought" placeholder="Напишите тут любую мысль, идею или план…" >Сегодня я наконец начну писать тот проект, который откладывал три месяца. Маленькими шагами, но каждый день.</textarea>
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Цвет бумаги</span>
+          <select id="theme">
+            <option value="white">Белый термочек</option>
+            <option value="cream">Кремовый</option>
+            <option value="pink">Розовый</option>
+            <option value="mint">Мятный</option>
+            <option value="dark">Тёмный (ночной)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Шрифт</span>
+          <select id="fontSize">
+            <option value="11">Мелкий</option>
+            <option value="13" selected>Обычный</option>
+            <option value="15">Крупный</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Цена за букву, ₽</span>
+          <input id="rate" type="number" min="0.1" max="20" step="0.1" value="1.5" />
+        </label>
+        <button id="rerollBtn" class="ghost-btn small" title="Перемешать цены и номер">🎲 Цены</button>
+      </div>
+
+      <div class="actions">
+        <button id="printBtn" class="primary-btn">🖨️ Печать</button>
+        <button id="pngBtn" class="primary-btn alt">⬇️ Скачать PNG</button>
+        <button id="copyBtn" class="ghost-btn">📋 Текст чека</button>
+        <button id="newBtn" class="ghost-btn">🔄 Новый №</button>
+      </div>
+    </section>
+
+    <!-- ============ PREVIEW ============ -->
+    <section class="stage" aria-label="Предпросмотр чека">
+      <div class="scroll">
+        <article id="receipt" class="receipt theme-white" data-font="13">
+          <!-- filled by JS -->
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="qrcode.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
