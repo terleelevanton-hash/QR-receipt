@@ -1,97 +1,1154 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QR-чек — ваша мысль как кассовый чек</title>
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Чек мыслей — оставь мысль, получи чек</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧾</text></svg>">
+<style>
+  :root{
+    --bg:#111016;
+    --bg2:#17161f;
+    --panel:#1b1a23;
+    --line:#322f40;
+    --text:#f2f0ea;
+    --muted:#9b98a8;
+    --paper:#ececec;
+    --ink:#211136;
+    --ink-soft:#3a2458;
+    --gray:#8f8c96;
+    --accent:#8b6cff;
+    --accent2:#ff5c7a;
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    color:var(--text);
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Courier New", monospace;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(139,108,255,.25), transparent 60%),
+      radial-gradient(700px 500px at -10% 30%, rgba(255,92,122,.12), transparent 55%),
+      var(--bg);
+    min-height:100vh;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image: radial-gradient(rgba(255,255,255,.055) 1px, transparent 1px);
+    background-size:22px 22px;
+    pointer-events:none;
+  }
+  a{color:inherit}
+  button{font-family:inherit; cursor:pointer}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:relative; z-index:2;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:16px clamp(16px,4vw,44px);
+    border-bottom:1px solid var(--line);
+    background:rgba(17,16,22,.75);
+    backdrop-filter: blur(8px);
+    position:sticky; top:0;
+  }
+  .logo{display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; font-size:15px}
+  .logo-badge{
+    width:40px;height:40px; display:grid; place-items:center;
+    background:var(--paper); color:var(--ink); border-radius:10px; font-size:21px;
+    box-shadow:3px 3px 0 var(--accent);
+  }
+  .logo small{display:block; color:var(--muted); font-weight:400; letter-spacing:.14em; font-size:10px; margin-top:2px}
+  .counter-pill{
+    display:flex; align-items:center; gap:12px;
+    border:1px solid var(--line); background:var(--bg2); border-radius:999px;
+    padding:8px 16px; white-space:nowrap;
+  }
+  .counter-pill .num{font-size:19px; font-weight:800; color:#fff}
+  .counter-pill .lab{font-size:10px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; line-height:1.35}
+  .counter-pill .lab b{color:var(--accent2)}
+  @media (max-width:560px){ .counter-pill .lab{display:none} }
+
+  /* ---------- marquee of thoughts ---------- */
+  .marquee{
+    position:relative; z-index:1; overflow:hidden;
+    border-bottom:1px solid var(--line);
+    padding:9px 0; color:var(--muted); font-size:13px; letter-spacing:.04em;
+    background:rgba(255,255,255,.02);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  .marquee-track{display:inline-flex; gap:34px; white-space:nowrap; animation:scroll 38s linear infinite; padding-left:20px}
+  .marquee-track span b{color:var(--text); font-weight:600}
+  .marquee-track i{font-style:normal; color:var(--accent2)}
+  @keyframes scroll{from{transform:translateX(0)} to{transform:translateX(-50%)}}
+
+  /* ---------- layout ---------- */
+  main{
+    position:relative; z-index:1;
+    display:grid; grid-template-columns: minmax(0,1.05fr) minmax(340px,.95fr);
+    gap: clamp(20px,4vw,56px);
+    padding: clamp(22px,4vw,48px) clamp(16px,4vw,44px) 30px;
+    max-width:1280px; margin:0 auto; align-items:start;
+  }
+  @media (max-width:920px){ main{grid-template-columns:1fr} }
+
+  h1{
+    margin:6px 0 12px;
+    font-size: clamp(38px,6vw,68px);
+    line-height:.98; letter-spacing:-.01em; text-transform:uppercase; font-weight:900;
+  }
+  h1 .thin{color:transparent; -webkit-text-stroke:2px var(--text)}
+  h1 .accent{color:var(--accent)}
+  .lead{color:var(--muted); font-size:15px; line-height:1.65; max-width:56ch; margin:0 0 26px}
+  .lead b{color:var(--text)}
+
+  /* ---------- form panel ---------- */
+  .panel{
+    background:linear-gradient(180deg, var(--panel), #15141c);
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.35);
+  }
+  .field-lab{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted);
+    margin:0 0 10px;
+  }
+  .field-lab .cnt{letter-spacing:.05em; text-transform:none}
+  textarea, .text-input, .inline-nick-input{
+    width:100%;
+    background:#100f16; color:var(--text);
+    border:1px solid var(--line); border-radius:12px;
+    font-family:inherit; font-size:17px; padding:14px 15px;
+    outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  textarea{min-height:76px; resize:vertical; line-height:1.45}
+  textarea:focus, .text-input:focus{border-color:var(--accent); box-shadow:0 0 0 3px rgba(139,108,255,.22)}
+  textarea.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+  ::placeholder{color:#6d6a7d}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 20px}
+  .chip{
+    background:transparent; color:var(--muted);
+    border:1px dashed #4a465e; border-radius:999px;
+    padding:7px 12px; font-size:13px; transition:.15s;
+  }
+  .chip:hover{color:#fff; border-color:var(--accent); background:rgba(139,108,255,.14); transform:translateY(-1px)}
+
+  .two-cols{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media (max-width:480px){ .two-cols{grid-template-columns:1fr} }
+  .prefix{position:relative}
+  .prefix span{
+    position:absolute; left:14px; top:50%; transform:translateY(-50%);
+    color:#6d6a7d; font-size:15px; pointer-events:none;
+  }
+  .prefix .text-input{padding-left:28px}
+
+  .print-btn{
+    width:100%; margin-top:22px;
+    background:var(--paper); color:var(--ink);
+    border:none; border-radius:14px;
+    padding:17px 20px;
+    font-size:17px; font-weight:900; letter-spacing:.1em; text-transform:uppercase;
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    box-shadow: 5px 5px 0 var(--accent);
+    transition:transform .12s, box-shadow .12s, background .12s;
+  }
+  .print-btn:hover{transform:translate(-2px,-2px); box-shadow:8px 8px 0 var(--accent); background:#fff}
+  .print-btn:active{transform:translate(3px,3px); box-shadow:1px 1px 0 var(--accent)}
+  .hint-line{color:var(--muted); font-size:12px; text-align:center; margin:11px 0 0}
+  .hint-line kbd{
+    background:#262433; border:1px solid var(--line); border-bottom-width:2px;
+    border-radius:6px; padding:1px 6px; font-family:inherit; color:var(--text);
+  }
+
+  .row-btns{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:14px}
+  .ghost-btn{
+    background:transparent; color:var(--muted);
+    border:1px solid var(--line); border-radius:12px;
+    padding:11px 8px; font-size:13px; letter-spacing:.04em;
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    transition:.15s;
+  }
+  .ghost-btn:hover{color:#fff; border-color:#55506e; background:rgba(255,255,255,.04)}
+
+  .progress-wrap{margin-top:22px; border-top:1px dashed var(--line); padding-top:16px}
+  .progress-lab{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:9px}
+  .progress-lab b{color:var(--text)}
+  .progress{height:10px; border-radius:99px; background:#100f16; border:1px solid var(--line); overflow:hidden}
+  .progress > i{display:block; height:100%; width:0%; background:repeating-linear-gradient(90deg, var(--accent) 0 14px, #a68bff 14px 20px); transition:width .6s cubic-bezier(.2,.9,.25,1)}
+
+  /* ---------- history ---------- */
+  .history{margin-top:20px}
+  .history h2, .stage-head{
+    font-size:12px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted);
+    display:flex; align-items:center; gap:12px; margin:0 0 14px; font-weight:700;
+  }
+  .history h2::after, .stage-head::after{content:""; flex:1; border-top:1px dashed var(--line)}
+  .history-list{list-style:none; margin:0; padding:0; display:grid; gap:9px}
+  .history-item{
+    width:100%; text-align:left;
+    display:flex; align-items:center; gap:14px;
+    background:var(--bg2); border:1px solid var(--line); border-radius:13px;
+    color:var(--text); padding:12px 14px; transition:.15s;
+  }
+  .history-item:hover{border-color:var(--accent); transform:translateX(3px)}
+  .history-item .no{
+    flex:0 0 auto; background:var(--paper); color:var(--ink); font-weight:900;
+    border-radius:9px; padding:7px 9px; font-size:12px; letter-spacing:.03em;
+  }
+  .history-item .txt{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px}
+  .history-item .meta{color:var(--muted); font-size:11px; flex:0 0 auto}
+  .empty-note{color:var(--muted); font-size:13px; border:1px dashed var(--line); border-radius:13px; padding:16px; line-height:1.6}
+  .empty-note b{color:var(--text)}
+  .clear-btn{background:none; border:none; color:#6d6a7d; font-size:12px; padding:0; margin-top:10px; text-decoration:underline; text-underline-offset:3px}
+  .clear-btn:hover{color:var(--accent2)}
+
+  /* ---------- receipt stage ---------- */
+  .stage{position:sticky; top:96px}
+  @media (max-width:920px){ .stage{position:static} }
+  .stage-head{margin-bottom:12px}
+  .status-pill{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12px; color:var(--muted);
+    border:1px solid var(--line); background:var(--bg2);
+    border-radius:999px; padding:7px 13px; margin-bottom:16px; letter-spacing:.03em;
+  }
+  .status-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--accent); box-shadow:0 0 0 4px rgba(139,108,255,.18)}
+  .status-pill.done .dot{background:#3ddc84; box-shadow:0 0 0 4px rgba(61,220,132,.16)}
+  .status-pill b{color:var(--text)}
+
+  .printer-slot{
+    width:342px; max-width:calc(94vw - 36px);
+    height:28px; border-radius:10px 10px 4px 4px;
+    background:linear-gradient(180deg,#2b2836,#17161f);
+    border:1px solid var(--line); border-bottom:none;
+    margin:0 auto -4px; position:relative; z-index:3;
+    box-shadow: inset 0 -6px 10px rgba(0,0,0,.6);
+  }
+  .printer-slot::after{
+    content:"ТЕРМИНАЛ МЫСЛЕЙ"; position:absolute; inset:0;
+    display:grid; place-items:center; white-space:nowrap;
+    font-size:9px; letter-spacing:.34em; text-indent:.34em; color:#7c7890;
+  }
+  .receipt-zone{display:flex; flex-direction:column; align-items:center; padding-top:2px}
+
+  .receipt{
+    width:342px; max-width:94vw;
+    background:var(--paper);
+    color:var(--ink);
+    padding:24px 27px 30px;
+    font-family:"Courier New", Courier, monospace;
+    transform:rotate(-.6deg);
+    box-shadow: 0 30px 70px rgba(0,0,0,.55), 0 6px 18px rgba(0,0,0,.4);
+    position:relative;
+    /* perforated bottom edge */
+    clip-path: polygon(0 0,100% 0,100% calc(100% - 7px),
+      97.5% 100%, 95% calc(100% - 7px), 92.5% 100%, 90% calc(100% - 7px), 87.5% 100%,
+      85% calc(100% - 7px), 82.5% 100%, 80% calc(100% - 7px), 77.5% 100%, 75% calc(100% - 7px),
+      72.5% 100%, 70% calc(100% - 7px), 67.5% 100%, 65% calc(100% - 7px), 62.5% 100%,
+      60% calc(100% - 7px), 57.5% 100%, 55% calc(100% - 7px), 52.5% 100%, 50% calc(100% - 7px),
+      47.5% 100%, 45% calc(100% - 7px), 42.5% 100%, 40% calc(100% - 7px), 37.5% 100%,
+      35% calc(100% - 7px), 32.5% 100%, 30% calc(100% - 7px), 27.5% 100%, 25% calc(100% - 7px),
+      22.5% 100%, 20% calc(100% - 7px), 17.5% 100%, 15% calc(100% - 7px), 12.5% 100%,
+      10% calc(100% - 7px), 7.5% 100%, 5% calc(100% - 7px), 2.5% 100%, 0 calc(100% - 7px));
+  }
+  .receipt.is-printing{animation: printOut 1s cubic-bezier(.25,.8,.35,1) both, vibrate .09s linear 8}
+  @keyframes printOut{
+    0%{clip-path: inset(0 0 102% 0); transform:rotate(-.6deg) translateY(-16px)}
+    60%{clip-path: inset(0 0 6% 0)}
+    100%{clip-path: inset(0 0 0 0); transform:rotate(-.6deg) translateY(0)}
+  }
+  @keyframes vibrate{0%{margin-left:0}25%{margin-left:1px}75%{margin-left:-1px}100%{margin-left:0}}
+  /* re-apply zigzag after animation ends is handled by base clip-path once class removed */
+
+  .rec-top{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:24px}
+  .rec-nick{
+    font-size:15px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+    color:var(--gray); background:none; border:none; padding:0; text-align:left;
+    font-family:inherit; word-break:break-all;
+  }
+  .rec-nick.has-value{color:var(--ink)}
+  .rec-nick:hover{text-decoration:underline; text-underline-offset:3px}
+  .inline-nick-input{
+    font-family:"Courier New",monospace; font-size:15px; padding:5px 8px;
+    background:#fff; color:var(--ink); border:2px solid var(--ink); border-radius:6px; width:200px;
+  }
+  .pencil-btn{
+    background:none; border:none; color:var(--gray); padding:4px; flex:0 0 auto;
+    display:grid; place-items:center; transition:color .15s, transform .15s;
+  }
+  .pencil-btn:hover{color:var(--ink); transform:rotate(-8deg) scale(1.15)}
+  .rec-stars{text-align:center; font-size:16px; letter-spacing:1px; margin:13px 0 11px; font-weight:700; white-space:nowrap}
+  .rec-datetime{display:flex; justify-content:space-between; font-size:19px; font-weight:700; letter-spacing:.02em}
+  .rec-thoughtby{font-size:19px; font-weight:700; margin-top:5px; word-break:break-all}
+  .rec-thoughtby .who{color:var(--ink-soft)}
+  .rec-thought{
+    text-align:center; text-transform:uppercase;
+    font-size:34px; line-height:1.12; font-weight:900; letter-spacing:.5px;
+    margin:26px 2px 20px; word-break:break-word; min-height:42px;
+    text-shadow: 1.5px 0 0 rgba(33,17,54,.35);
+  }
+  .rec-thought.sz-md{font-size:26px}
+  .rec-thought.sz-sm{font-size:20px; line-height:1.25}
+  .rec-leave{text-align:center; font-size:14.5px; margin:0 0 4px; word-break:break-all}
+  .rec-leave b{font-weight:700}
+  .rec-qr{display:block; margin:20px auto 4px; width:136px; height:136px; image-rendering:pixelated}
+  .rec-divider{border-top:2px dashed var(--ink); opacity:.85; margin:20px 0 14px}
+  .rec-num{display:flex; justify-content:space-between; align-items:baseline; font-size:18.5px; font-weight:700; letter-spacing:.02em}
+  .rec-num .slash{font-weight:400; opacity:.75}
+  .rec-barcode{display:flex; align-items:stretch; gap:4px; height:92px; margin-top:16px}
+  .rec-barcode i{background:var(--ink); display:block}
+
+  .stage-hint{color:var(--muted); font-size:12.5px; text-align:center; margin-top:18px; line-height:1.7}
+
+  footer{
+    position:relative; z-index:1;
+    border-top:1px solid var(--line);
+    padding:20px clamp(16px,4vw,44px) 30px;
+    color:var(--muted); font-size:12.5px; line-height:1.7;
+    display:flex; flex-wrap:wrap; gap:8px 28px; justify-content:space-between;
+  }
+  footer b{color:var(--text)}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%, 90px);
+    background:var(--paper); color:var(--ink);
+    font-family:"Courier New",monospace; font-weight:700;
+    padding:14px 22px; border-radius:12px; font-size:15px;
+    box-shadow:6px 6px 0 var(--accent), 0 18px 40px rgba(0,0,0,.45);
+    z-index:50; transition:transform .35s cubic-bezier(.2,.9,.3,1.2);
+    max-width:90vw; text-align:center;
+  }
+  .toast.show{transform:translate(-50%,0)}
+
+  @media print{
+    body{background:#fff}
+    body::before, .topbar, .marquee, .panel, .history, h1, .lead,
+    .stage-head, .status-pill, .printer-slot, .stage-hint, footer, .toast{display:none !important}
+    main{display:block; padding:0; max-width:none}
+    .stage{position:static}
+    .receipt{transform:none; box-shadow:none; margin:0 auto; width:80mm; clip-path:none}
+    @page{margin:10mm}
+  }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-logo">🧾</span>
-      <div>
-        <h1>QR-чек</h1>
-        <p>напечатайте мысль — получите кассовый чек с QR-кодом</p>
+
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-badge">🧾</div>
+    <div>Чек мыслей<small>терминал № 100.000</small></div>
+  </div>
+  <div class="counter-pill" title="Сколько мыслей уже выбито">
+    <div class="lab">уже собрано<br><b>из 100.000</b></div>
+    <div class="num" id="topCounter">1.744</div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track" id="marqueeTrack"></div>
+</div>
+
+<main>
+  <!-- ============ LEFT: form ============ -->
+  <section>
+    <h1>Оставь мысль.<br><span class="thin">Получи</span> <span class="accent">чек.</span></h1>
+    <p class="lead">Введи свою мысль — терминал выбьет чек с датой, порядковым номером, QR-кодом и штрих-кодом. Как в настоящем магазине, только товар — <b>мысль № <span id="nextNumLead">1.745</span></b> из <b>100.000</b>.</p>
+
+    <form class="panel" id="thoughtForm" autocomplete="off">
+      <div class="field-lab">
+        <label for="thoughtInput">✦ Твоя мысль</label>
+        <span class="cnt"><span id="charCount">0</span>/80</span>
       </div>
+      <textarea id="thoughtInput" maxlength="80" placeholder="блаблабла…" autofocus></textarea>
+
+      <div class="chips" id="ideaChips"></div>
+
+      <div class="two-cols">
+        <div>
+          <div class="field-lab"><label for="nickInput">Никнейм</label></div>
+          <input class="text-input" id="nickInput" type="text" maxlength="24" placeholder="ЗАДАТЬ НИКНЕЙМ">
+        </div>
+        <div>
+          <div class="field-lab"><label for="domainInput">Адрес на чеке</label></div>
+          <div class="prefix">
+            <span>@</span>
+            <input class="text-input" id="domainInput" type="text" maxlength="30" value="mysli.chek" placeholder="mysli.chek">
+          </div>
+        </div>
+      </div>
+
+      <button class="print-btn" id="printBtn" type="submit">🧾 Выбить чек <span aria-hidden="true">→</span></button>
+      <p class="hint-line">или нажми <kbd>Ctrl</kbd> + <kbd>Enter</kbd> · чек сохранится в твоём браузере</p>
+
+      <div class="row-btns">
+        <button class="ghost-btn" id="randomBtn" type="button">🎲 Случайно</button>
+        <button class="ghost-btn" id="downloadBtn" type="button">⬇ PNG</button>
+        <button class="ghost-btn" id="copyBtn" type="button">⧉ Текст</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-lab">
+          <span>Прогресс к 100.000</span>
+          <span><b id="progressNum">1.744</b> / 100.000</span>
+        </div>
+        <div class="progress"><i id="progressBar"></i></div>
+      </div>
+    </form>
+
+    <div class="history">
+      <h2>Твоя лента мыслей</h2>
+      <ul class="history-list" id="historyList"></ul>
+      <div class="empty-note" id="historyEmpty">
+        Пока пусто. Выбей первый чек — и он появится здесь.<br>
+        Чужие мысли для вдохновения: <b>«блаблаблабла»</b>, <b>«Будет получше»</b>, <b>«носите шапки»</b>, <b>«устал чутка»</b>…
+      </div>
+      <button class="clear-btn" id="clearHistoryBtn" type="button" style="display:none">очистить ленту</button>
     </div>
-    <button id="randomBtn" class="ghost-btn" title="Случайная мысль">🎲 Случайная мысль</button>
-  </header>
+  </section>
 
-  <main class="layout">
-    <!-- ============ EDITOR ============ -->
-    <section class="editor" aria-label="Редактор чека">
-      <label class="field">
-        <span>Название магазина</span>
-        <input id="store" type="text" value="МЫСЛЕМАРТ" maxlength="22" />
-      </label>
+  <!-- ============ RIGHT: receipt ============ -->
+  <section class="stage" aria-label="Чек">
+    <h2 class="stage-head">Предпросмотр чека</h2>
+    <div class="status-pill" id="statusPill">
+      <span class="dot"></span><span id="statusText">Живой предпросмотр — печатай, когда готово</span>
+    </div>
 
-      <label class="field">
-        <span>Слоган / адрес</span>
-        <input id="slogan" type="text" value="мысли оптом и в розницу · г. Голова" maxlength="40" />
-      </label>
+    <div class="receipt-zone">
+      <div class="printer-slot"></div>
+      <article class="receipt" id="receipt">
+        <div class="rec-top">
+          <button class="rec-nick" id="recNick" type="button" title="Задать никнейм">ЗАДАТЬ НИКНЕЙМ</button>
+          <input class="inline-nick-input" id="recNickInput" type="text" maxlength="24" placeholder="никнейм" style="display:none">
+          <button class="pencil-btn" id="pencilBtn" type="button" title="Редактировать никнейм" aria-label="Редактировать никнейм">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          </button>
+        </div>
 
-      <label class="field">
-        <span>Кассир</span>
-        <input id="cashier" type="text" value="Кассир: 007" maxlength="22" />
-      </label>
+        <div class="rec-stars">***************************</div>
 
-      <label class="field grow">
-        <span>Ваша мысль</span>
-        <textarea id="thought" placeholder="Напишите тут любую мысль, идею или план…" >Сегодня я наконец начну писать тот проект, который откладывал три месяца. Маленькими шагами, но каждый день.</textarea>
-      </label>
+        <div class="rec-datetime">
+          <span id="recDate">29.12.2026</span>
+          <span id="recTime">20:37</span>
+        </div>
 
-      <div class="field-row">
-        <label class="field">
-          <span>Цвет бумаги</span>
-          <select id="theme">
-            <option value="white">Белый термочек</option>
-            <option value="cream">Кремовый</option>
-            <option value="pink">Розовый</option>
-            <option value="mint">Мятный</option>
-            <option value="dark">Тёмный (ночной)</option>
-          </select>
-        </label>
-        <label class="field">
-          <span>Шрифт</span>
-          <select id="fontSize">
-            <option value="11">Мелкий</option>
-            <option value="13" selected>Обычный</option>
-            <option value="15">Крупный</option>
-          </select>
-        </label>
-      </div>
+        <div class="rec-thoughtby">подумал(а): <span class="who" id="recWho"></span></div>
 
-      <div class="field-row">
-        <label class="field">
-          <span>Цена за букву, ₽</span>
-          <input id="rate" type="number" min="0.1" max="20" step="0.1" value="1.5" />
-        </label>
-        <button id="rerollBtn" class="ghost-btn small" title="Перемешать цены и номер">🎲 Цены</button>
-      </div>
+        <div class="rec-thought" id="recThought">БЛАБЛАБЛА</div>
 
-      <div class="actions">
-        <button id="printBtn" class="primary-btn">🖨️ Печать</button>
-        <button id="pngBtn" class="primary-btn alt">⬇️ Скачать PNG</button>
-        <button id="copyBtn" class="ghost-btn">📋 Текст чека</button>
-        <button id="newBtn" class="ghost-btn">🔄 Новый №</button>
-      </div>
-    </section>
+        <p class="rec-leave">Оставить мысль: <b id="recDomain">mysli.chek</b></p>
 
-    <!-- ============ PREVIEW ============ -->
-    <section class="stage" aria-label="Предпросмотр чека">
-      <div class="scroll">
-        <article id="receipt" class="receipt theme-white" data-font="13">
-          <!-- filled by JS -->
-        </article>
-      </div>
-    </section>
-  </main>
+        <canvas class="rec-qr" id="qrCanvas" width="250" height="250" aria-label="QR-код чека"></canvas>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        <div class="rec-divider"></div>
 
-  <script src="qrcode.js"></script>
-  <script src="app.js"></script>
+        <div class="rec-num">
+          <span>МЫСЛЬ № <span id="recNum">1.745</span></span>
+          <span class="slash">/</span>
+          <span>100.000</span>
+        </div>
+
+        <div class="rec-barcode" id="barcodeBox" aria-hidden="true"></div>
+      </article>
+    </div>
+
+    <p class="stage-hint">
+      Кликни по «ЗАДАТЬ НИКНЕЙМ» или по ✎ прямо на чеке — ник подставится в чек.<br>
+      QR и штрих-код генерируются из твоей мысли, ника и номера.
+    </p>
+  </section>
+</main>
+
+<footer>
+  <span><b>Чек мыслей</b> — терминал, который печатает мысли вместо покупок.</span>
+  <span>Идея чека вдохновлена проектом <b>idikudahochesh.ru</b> (счётчик 100.000 мыслей).</span>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+
+<script>
+/* QRCodeJS (MIT) — embedded for offline use: https://github.com/davidshimjs/qrcodejs */
+var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this.parsedData=[];for(var b=[],d=0,e=this.data.length;e>d;d++){var f=this.data.charCodeAt(d);f>65536?(b[0]=240|(1835008&f)>>>18,b[1]=128|(258048&f)>>>12,b[2]=128|(4032&f)>>>6,b[3]=128|63&f):f>2048?(b[0]=224|(61440&f)>>>12,b[1]=128|(4032&f)>>>6,b[2]=128|63&f):f>128?(b[0]=192|(1984&f)>>>6,b[1]=128|63&f):b[0]=f,this.parsedData=this.parsedData.concat(b)}this.parsedData.length!=this.data.length&&(this.parsedData.unshift(191),this.parsedData.unshift(187),this.parsedData.unshift(239))}function b(a,b){this.typeNumber=a,this.errorCorrectLevel=b,this.modules=null,this.moduleCount=0,this.dataCache=null,this.dataList=[]}function i(a,b){if(void 0==a.length)throw new Error(a.length+"/"+b);for(var c=0;c<a.length&&0==a[c];)c++;this.num=new Array(a.length-c+b);for(var d=0;d<a.length-c;d++)this.num[d]=a[d+c]}function j(a,b){this.totalCount=a,this.dataCount=b}function k(){this.buffer=[],this.length=0}function m(){return"undefined"!=typeof CanvasRenderingContext2D}function n(){var a=!1,b=navigator.userAgent;return/android/i.test(b)&&(a=!0,aMat=b.toString().match(/android ([0-9]\.[0-9])/i),aMat&&aMat[1]&&(a=parseFloat(aMat[1]))),a}function r(a,b){for(var c=1,e=s(a),f=0,g=l.length;g>=f;f++){var h=0;switch(b){case d.L:h=l[f][0];break;case d.M:h=l[f][1];break;case d.Q:h=l[f][2];break;case d.H:h=l[f][3]}if(h>=e)break;c++}if(c>l.length)throw new Error("Too long data");return c}function s(a){var b=encodeURI(a).toString().replace(/\%[0-9a-fA-F]{2}/g,"a");return b.length+(b.length!=a?3:0)}a.prototype={getLength:function(){return this.parsedData.length},write:function(a){for(var b=0,c=this.parsedData.length;c>b;b++)a.put(this.parsedData[b],8)}},b.prototype={addData:function(b){var c=new a(b);this.dataList.push(c),this.dataCache=null},isDark:function(a,b){if(0>a||this.moduleCount<=a||0>b||this.moduleCount<=b)throw new Error(a+","+b);return this.modules[a][b]},getModuleCount:function(){return this.moduleCount},make:function(){this.makeImpl(!1,this.getBestMaskPattern())},makeImpl:function(a,c){this.moduleCount=4*this.typeNumber+17,this.modules=new Array(this.moduleCount);for(var d=0;d<this.moduleCount;d++){this.modules[d]=new Array(this.moduleCount);for(var e=0;e<this.moduleCount;e++)this.modules[d][e]=null}this.setupPositionProbePattern(0,0),this.setupPositionProbePattern(this.moduleCount-7,0),this.setupPositionProbePattern(0,this.moduleCount-7),this.setupPositionAdjustPattern(),this.setupTimingPattern(),this.setupTypeInfo(a,c),this.typeNumber>=7&&this.setupTypeNumber(a),null==this.dataCache&&(this.dataCache=b.createData(this.typeNumber,this.errorCorrectLevel,this.dataList)),this.mapData(this.dataCache,c)},setupPositionProbePattern:function(a,b){for(var c=-1;7>=c;c++)if(!(-1>=a+c||this.moduleCount<=a+c))for(var d=-1;7>=d;d++)-1>=b+d||this.moduleCount<=b+d||(this.modules[a+c][b+d]=c>=0&&6>=c&&(0==d||6==d)||d>=0&&6>=d&&(0==c||6==c)||c>=2&&4>=c&&d>=2&&4>=d?!0:!1)},getBestMaskPattern:function(){for(var a=0,b=0,c=0;8>c;c++){this.makeImpl(!0,c);var d=f.getLostPoint(this);(0==c||a>d)&&(a=d,b=c)}return b},createMovieClip:function(a,b,c){var d=a.createEmptyMovieClip(b,c),e=1;this.make();for(var f=0;f<this.modules.length;f++)for(var g=f*e,h=0;h<this.modules[f].length;h++){var i=h*e,j=this.modules[f][h];j&&(d.beginFill(0,100),d.moveTo(i,g),d.lineTo(i+e,g),d.lineTo(i+e,g+e),d.lineTo(i,g+e),d.endFill())}return d},setupTimingPattern:function(){for(var a=8;a<this.moduleCount-8;a++)null==this.modules[a][6]&&(this.modules[a][6]=0==a%2);for(var b=8;b<this.moduleCount-8;b++)null==this.modules[6][b]&&(this.modules[6][b]=0==b%2)},setupPositionAdjustPattern:function(){for(var a=f.getPatternPosition(this.typeNumber),b=0;b<a.length;b++)for(var c=0;c<a.length;c++){var d=a[b],e=a[c];if(null==this.modules[d][e])for(var g=-2;2>=g;g++)for(var h=-2;2>=h;h++)this.modules[d+g][e+h]=-2==g||2==g||-2==h||2==h||0==g&&0==h?!0:!1}},setupTypeNumber:function(a){for(var b=f.getBCHTypeNumber(this.typeNumber),c=0;18>c;c++){var d=!a&&1==(1&b>>c);this.modules[Math.floor(c/3)][c%3+this.moduleCount-8-3]=d}for(var c=0;18>c;c++){var d=!a&&1==(1&b>>c);this.modules[c%3+this.moduleCount-8-3][Math.floor(c/3)]=d}},setupTypeInfo:function(a,b){for(var c=this.errorCorrectLevel<<3|b,d=f.getBCHTypeInfo(c),e=0;15>e;e++){var g=!a&&1==(1&d>>e);6>e?this.modules[e][8]=g:8>e?this.modules[e+1][8]=g:this.modules[this.moduleCount-15+e][8]=g}for(var e=0;15>e;e++){var g=!a&&1==(1&d>>e);8>e?this.modules[8][this.moduleCount-e-1]=g:9>e?this.modules[8][15-e-1+1]=g:this.modules[8][15-e-1]=g}this.modules[this.moduleCount-8][8]=!a},mapData:function(a,b){for(var c=-1,d=this.moduleCount-1,e=7,g=0,h=this.moduleCount-1;h>0;h-=2)for(6==h&&h--;;){for(var i=0;2>i;i++)if(null==this.modules[d][h-i]){var j=!1;g<a.length&&(j=1==(1&a[g]>>>e));var k=f.getMask(b,d,h-i);k&&(j=!j),this.modules[d][h-i]=j,e--,-1==e&&(g++,e=7)}if(d+=c,0>d||this.moduleCount<=d){d-=c,c=-c;break}}}},b.PAD0=236,b.PAD1=17,b.createData=function(a,c,d){for(var e=j.getRSBlocks(a,c),g=new k,h=0;h<d.length;h++){var i=d[h];g.put(i.mode,4),g.put(i.getLength(),f.getLengthInBits(i.mode,a)),i.write(g)}for(var l=0,h=0;h<e.length;h++)l+=e[h].dataCount;if(g.getLengthInBits()>8*l)throw new Error("code length overflow. ("+g.getLengthInBits()+">"+8*l+")");for(g.getLengthInBits()+4<=8*l&&g.put(0,4);0!=g.getLengthInBits()%8;)g.putBit(!1);for(;;){if(g.getLengthInBits()>=8*l)break;if(g.put(b.PAD0,8),g.getLengthInBits()>=8*l)break;g.put(b.PAD1,8)}return b.createBytes(g,e)},b.createBytes=function(a,b){for(var c=0,d=0,e=0,g=new Array(b.length),h=new Array(b.length),j=0;j<b.length;j++){var k=b[j].dataCount,l=b[j].totalCount-k;d=Math.max(d,k),e=Math.max(e,l),g[j]=new Array(k);for(var m=0;m<g[j].length;m++)g[j][m]=255&a.buffer[m+c];c+=k;var n=f.getErrorCorrectPolynomial(l),o=new i(g[j],n.getLength()-1),p=o.mod(n);h[j]=new Array(n.getLength()-1);for(var m=0;m<h[j].length;m++){var q=m+p.getLength()-h[j].length;h[j][m]=q>=0?p.get(q):0}}for(var r=0,m=0;m<b.length;m++)r+=b[m].totalCount;for(var s=new Array(r),t=0,m=0;d>m;m++)for(var j=0;j<b.length;j++)m<g[j].length&&(s[t++]=g[j][m]);for(var m=0;e>m;m++)for(var j=0;j<b.length;j++)m<h[j].length&&(s[t++]=h[j][m]);return s};for(var c={MODE_NUMBER:1,MODE_ALPHA_NUM:2,MODE_8BIT_BYTE:4,MODE_KANJI:8},d={L:1,M:0,Q:3,H:2},e={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7},f={PATTERN_POSITION_TABLE:[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],G15:1335,G18:7973,G15_MASK:21522,getBCHTypeInfo:function(a){for(var b=a<<10;f.getBCHDigit(b)-f.getBCHDigit(f.G15)>=0;)b^=f.G15<<f.getBCHDigit(b)-f.getBCHDigit(f.G15);return(a<<10|b)^f.G15_MASK},getBCHTypeNumber:function(a){for(var b=a<<12;f.getBCHDigit(b)-f.getBCHDigit(f.G18)>=0;)b^=f.G18<<f.getBCHDigit(b)-f.getBCHDigit(f.G18);return a<<12|b},getBCHDigit:function(a){for(var b=0;0!=a;)b++,a>>>=1;return b},getPatternPosition:function(a){return f.PATTERN_POSITION_TABLE[a-1]},getMask:function(a,b,c){switch(a){case e.PATTERN000:return 0==(b+c)%2;case e.PATTERN001:return 0==b%2;case e.PATTERN010:return 0==c%3;case e.PATTERN011:return 0==(b+c)%3;case e.PATTERN100:return 0==(Math.floor(b/2)+Math.floor(c/3))%2;case e.PATTERN101:return 0==b*c%2+b*c%3;case e.PATTERN110:return 0==(b*c%2+b*c%3)%2;case e.PATTERN111:return 0==(b*c%3+(b+c)%2)%2;default:throw new Error("bad maskPattern:"+a)}},getErrorCorrectPolynomial:function(a){for(var b=new i([1],0),c=0;a>c;c++)b=b.multiply(new i([1,g.gexp(c)],0));return b},getLengthInBits:function(a,b){if(b>=1&&10>b)switch(a){case c.MODE_NUMBER:return 10;case c.MODE_ALPHA_NUM:return 9;case c.MODE_8BIT_BYTE:return 8;case c.MODE_KANJI:return 8;default:throw new Error("mode:"+a)}else if(27>b)switch(a){case c.MODE_NUMBER:return 12;case c.MODE_ALPHA_NUM:return 11;case c.MODE_8BIT_BYTE:return 16;case c.MODE_KANJI:return 10;default:throw new Error("mode:"+a)}else{if(!(41>b))throw new Error("type:"+b);switch(a){case c.MODE_NUMBER:return 14;case c.MODE_ALPHA_NUM:return 13;case c.MODE_8BIT_BYTE:return 16;case c.MODE_KANJI:return 12;default:throw new Error("mode:"+a)}}},getLostPoint:function(a){for(var b=a.getModuleCount(),c=0,d=0;b>d;d++)for(var e=0;b>e;e++){for(var f=0,g=a.isDark(d,e),h=-1;1>=h;h++)if(!(0>d+h||d+h>=b))for(var i=-1;1>=i;i++)0>e+i||e+i>=b||(0!=h||0!=i)&&g==a.isDark(d+h,e+i)&&f++;f>5&&(c+=3+f-5)}for(var d=0;b-1>d;d++)for(var e=0;b-1>e;e++){var j=0;a.isDark(d,e)&&j++,a.isDark(d+1,e)&&j++,a.isDark(d,e+1)&&j++,a.isDark(d+1,e+1)&&j++,(0==j||4==j)&&(c+=3)}for(var d=0;b>d;d++)for(var e=0;b-6>e;e++)a.isDark(d,e)&&!a.isDark(d,e+1)&&a.isDark(d,e+2)&&a.isDark(d,e+3)&&a.isDark(d,e+4)&&!a.isDark(d,e+5)&&a.isDark(d,e+6)&&(c+=40);for(var e=0;b>e;e++)for(var d=0;b-6>d;d++)a.isDark(d,e)&&!a.isDark(d+1,e)&&a.isDark(d+2,e)&&a.isDark(d+3,e)&&a.isDark(d+4,e)&&!a.isDark(d+5,e)&&a.isDark(d+6,e)&&(c+=40);for(var k=0,e=0;b>e;e++)for(var d=0;b>d;d++)a.isDark(d,e)&&k++;var l=Math.abs(100*k/b/b-50)/5;return c+=10*l}},g={glog:function(a){if(1>a)throw new Error("glog("+a+")");return g.LOG_TABLE[a]},gexp:function(a){for(;0>a;)a+=255;for(;a>=256;)a-=255;return g.EXP_TABLE[a]},EXP_TABLE:new Array(256),LOG_TABLE:new Array(256)},h=0;8>h;h++)g.EXP_TABLE[h]=1<<h;for(var h=8;256>h;h++)g.EXP_TABLE[h]=g.EXP_TABLE[h-4]^g.EXP_TABLE[h-5]^g.EXP_TABLE[h-6]^g.EXP_TABLE[h-8];for(var h=0;255>h;h++)g.LOG_TABLE[g.EXP_TABLE[h]]=h;i.prototype={get:function(a){return this.num[a]},getLength:function(){return this.num.length},multiply:function(a){for(var b=new Array(this.getLength()+a.getLength()-1),c=0;c<this.getLength();c++)for(var d=0;d<a.getLength();d++)b[c+d]^=g.gexp(g.glog(this.get(c))+g.glog(a.get(d)));return new i(b,0)},mod:function(a){if(this.getLength()-a.getLength()<0)return this;for(var b=g.glog(this.get(0))-g.glog(a.get(0)),c=new Array(this.getLength()),d=0;d<this.getLength();d++)c[d]=this.get(d);for(var d=0;d<a.getLength();d++)c[d]^=g.gexp(g.glog(a.get(d))+b);return new i(c,0).mod(a)}},j.RS_BLOCK_TABLE=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],j.getRSBlocks=function(a,b){var c=j.getRsBlockTable(a,b);if(void 0==c)throw new Error("bad rs block @ typeNumber:"+a+"/errorCorrectLevel:"+b);for(var d=c.length/3,e=[],f=0;d>f;f++)for(var g=c[3*f+0],h=c[3*f+1],i=c[3*f+2],k=0;g>k;k++)e.push(new j(h,i));return e},j.getRsBlockTable=function(a,b){switch(b){case d.L:return j.RS_BLOCK_TABLE[4*(a-1)+0];case d.M:return j.RS_BLOCK_TABLE[4*(a-1)+1];case d.Q:return j.RS_BLOCK_TABLE[4*(a-1)+2];case d.H:return j.RS_BLOCK_TABLE[4*(a-1)+3];default:return void 0}},k.prototype={get:function(a){var b=Math.floor(a/8);return 1==(1&this.buffer[b]>>>7-a%8)},put:function(a,b){for(var c=0;b>c;c++)this.putBit(1==(1&a>>>b-c-1))},getLengthInBits:function(){return this.length},putBit:function(a){var b=Math.floor(this.length/8);this.buffer.length<=b&&this.buffer.push(0),a&&(this.buffer[b]|=128>>>this.length%8),this.length++}};var l=[[17,14,11,7],[32,26,20,14],[53,42,32,24],[78,62,46,34],[106,84,60,44],[134,106,74,58],[154,122,86,64],[192,152,108,84],[230,180,130,98],[271,213,151,119],[321,251,177,137],[367,287,203,155],[425,331,241,177],[458,362,258,194],[520,412,292,220],[586,450,322,250],[644,504,364,280],[718,560,394,310],[792,624,442,338],[858,666,482,382],[929,711,509,403],[1003,779,565,439],[1091,857,611,461],[1171,911,661,511],[1273,997,715,535],[1367,1059,751,593],[1465,1125,805,625],[1528,1190,868,658],[1628,1264,908,698],[1732,1370,982,742],[1840,1452,1030,790],[1952,1538,1112,842],[2068,1628,1168,898],[2188,1722,1228,958],[2303,1809,1283,983],[2431,1911,1351,1051],[2563,1989,1423,1093],[2699,2099,1499,1139],[2809,2213,1579,1219],[2953,2331,1663,1273]],o=function(){var a=function(a,b){this._el=a,this._htOption=b};return a.prototype.draw=function(a){function g(a,b){var c=document.createElementNS("http://www.w3.org/2000/svg",a);for(var d in b)b.hasOwnProperty(d)&&c.setAttribute(d,b[d]);return c}var b=this._htOption,c=this._el,d=a.getModuleCount();Math.floor(b.width/d),Math.floor(b.height/d),this.clear();var h=g("svg",{viewBox:"0 0 "+String(d)+" "+String(d),width:"100%",height:"100%",fill:b.colorLight});h.setAttributeNS("http://www.w3.org/2000/xmlns/","xmlns:xlink","http://www.w3.org/1999/xlink"),c.appendChild(h),h.appendChild(g("rect",{fill:b.colorDark,width:"1",height:"1",id:"template"}));for(var i=0;d>i;i++)for(var j=0;d>j;j++)if(a.isDark(i,j)){var k=g("use",{x:String(i),y:String(j)});k.setAttributeNS("http://www.w3.org/1999/xlink","href","#template"),h.appendChild(k)}},a.prototype.clear=function(){for(;this._el.hasChildNodes();)this._el.removeChild(this._el.lastChild)},a}(),p="svg"===document.documentElement.tagName.toLowerCase(),q=p?o:m()?function(){function a(){this._elImage.src=this._elCanvas.toDataURL("image/png"),this._elImage.style.display="block",this._elCanvas.style.display="none"}function d(a,b){var c=this;if(c._fFail=b,c._fSuccess=a,null===c._bSupportDataURI){var d=document.createElement("img"),e=function(){c._bSupportDataURI=!1,c._fFail&&_fFail.call(c)},f=function(){c._bSupportDataURI=!0,c._fSuccess&&c._fSuccess.call(c)};return d.onabort=e,d.onerror=e,d.onload=f,d.src="data:image/gif;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg==",void 0}c._bSupportDataURI===!0&&c._fSuccess?c._fSuccess.call(c):c._bSupportDataURI===!1&&c._fFail&&c._fFail.call(c)}if(this._android&&this._android<=2.1){var b=1/window.devicePixelRatio,c=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(a,d,e,f,g,h,i,j){if("nodeName"in a&&/img/i.test(a.nodeName))for(var l=arguments.length-1;l>=1;l--)arguments[l]=arguments[l]*b;else"undefined"==typeof j&&(arguments[1]*=b,arguments[2]*=b,arguments[3]*=b,arguments[4]*=b);c.apply(this,arguments)}}var e=function(a,b){this._bIsPainted=!1,this._android=n(),this._htOption=b,this._elCanvas=document.createElement("canvas"),this._elCanvas.width=b.width,this._elCanvas.height=b.height,a.appendChild(this._elCanvas),this._el=a,this._oContext=this._elCanvas.getContext("2d"),this._bIsPainted=!1,this._elImage=document.createElement("img"),this._elImage.style.display="none",this._el.appendChild(this._elImage),this._bSupportDataURI=null};return e.prototype.draw=function(a){var b=this._elImage,c=this._oContext,d=this._htOption,e=a.getModuleCount(),f=d.width/e,g=d.height/e,h=Math.round(f),i=Math.round(g);b.style.display="none",this.clear();for(var j=0;e>j;j++)for(var k=0;e>k;k++){var l=a.isDark(j,k),m=k*f,n=j*g;c.strokeStyle=l?d.colorDark:d.colorLight,c.lineWidth=1,c.fillStyle=l?d.colorDark:d.colorLight,c.fillRect(m,n,f,g),c.strokeRect(Math.floor(m)+.5,Math.floor(n)+.5,h,i),c.strokeRect(Math.ceil(m)-.5,Math.ceil(n)-.5,h,i)}this._bIsPainted=!0},e.prototype.makeImage=function(){this._bIsPainted&&d.call(this,a)},e.prototype.isPainted=function(){return this._bIsPainted},e.prototype.clear=function(){this._oContext.clearRect(0,0,this._elCanvas.width,this._elCanvas.height),this._bIsPainted=!1},e.prototype.round=function(a){return a?Math.floor(1e3*a)/1e3:a},e}():function(){var a=function(a,b){this._el=a,this._htOption=b};return a.prototype.draw=function(a){for(var b=this._htOption,c=this._el,d=a.getModuleCount(),e=Math.floor(b.width/d),f=Math.floor(b.height/d),g=['<table style="border:0;border-collapse:collapse;">'],h=0;d>h;h++){g.push("<tr>");for(var i=0;d>i;i++)g.push('<td style="border:0;border-collapse:collapse;padding:0;margin:0;width:'+e+"px;height:"+f+"px;background-color:"+(a.isDark(h,i)?b.colorDark:b.colorLight)+';"></td>');g.push("</tr>")}g.push("</table>"),c.innerHTML=g.join("");var j=c.childNodes[0],k=(b.width-j.offsetWidth)/2,l=(b.height-j.offsetHeight)/2;k>0&&l>0&&(j.style.margin=l+"px "+k+"px")},a.prototype.clear=function(){this._el.innerHTML=""},a}();QRCode=function(a,b){if(this._htOption={width:256,height:256,typeNumber:4,colorDark:"#000000",colorLight:"#ffffff",correctLevel:d.H},"string"==typeof b&&(b={text:b}),b)for(var c in b)this._htOption[c]=b[c];"string"==typeof a&&(a=document.getElementById(a)),this._android=n(),this._el=a,this._oQRCode=null,this._oDrawing=new q(this._el,this._htOption),this._htOption.text&&this.makeCode(this._htOption.text)},QRCode.prototype.makeCode=function(a){this._oQRCode=new b(r(a,this._htOption.correctLevel),this._htOption.correctLevel),this._oQRCode.addData(a),this._oQRCode.make(),this._el.title=a,this._oDrawing.draw(this._oQRCode),this.makeImage()},QRCode.prototype.makeImage=function(){"function"==typeof this._oDrawing.makeImage&&(!this._android||this._android>=3)&&this._oDrawing.makeImage()},QRCode.prototype.clear=function(){this._oDrawing.clear()},QRCode.CorrectLevel=d}();
+</script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- utils ---------- */
+  var $ = function(id){ return document.getElementById(id); };
+  function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function storeGet(key, fallback){
+    try{
+      var v = window.localStorage.getItem(key);
+      return v === null ? fallback : JSON.parse(v);
+    }catch(e){ return fallback; }
+  }
+  function storeSet(key, value){
+    try{ window.localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
+  }
+  function hashStr(s){
+    var h = 2166136261;
+    for(var i = 0; i < s.length; i++){
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function mulberry32(seed){
+    var a = seed >>> 0;
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ---------- state ---------- */
+  var BASE_COUNTER = 1744;
+  var counter = storeGet("chekCounter", BASE_COUNTER);           // last issued number
+  var nickname = storeGet("chekNick", "");
+  var domain   = storeGet("chekDomain", "");
+  if(!domain){
+    // When served over http(s) (e.g. the live preview), put the real host on the receipt.
+    // When opened as a local file, fall back to the placeholder.
+    if(window.location.protocol.indexOf("http") === 0 && window.location.hostname){
+      domain = window.location.hostname +
+        (window.location.port && /^(localhost|127\.|0\.0\.0\.0)/.test(window.location.hostname)
+          ? ":" + window.location.port : "");
+    }else{
+      domain = "mysli.chek";
+    }
+  }
+  var history  = storeGet("chekHistory", []);                     // [{n, thought, nick, ts}]
+
+  var issuedNumber = null;      // number frozen on the printed receipt
+  var issuedSnapshot = null;    // {thought, nick} at print time
+  var displayDate = new Date();
+
+  var IDEAS = [
+    "блаблабла", "Будет получше", "устал чутка", "все норм",
+    "носите шапки", "2027 будет лучше", "сомнительно, но окей",
+    "все хорошо", "какой ужасный 26 год", "67", "хахапхпха", "род пом пом"
+  ];
+
+  /* ---------- elements ---------- */
+  var thoughtInput = $("thoughtInput"),
+      nickInput    = $("nickInput"),
+      domainInput  = $("domainInput"),
+      recNick      = $("recNick"),
+      recNickInput = $("recNickInput"),
+      pencilBtn    = $("pencilBtn"),
+      recWho       = $("recWho"),
+      recThought   = $("recThought"),
+      recDomain    = $("recDomain"),
+      recLeave     = document.querySelector(".rec-leave"),
+      recNum       = $("recNum"),
+      recDate      = $("recDate"),
+      recTime      = $("recTime"),
+      qrCanvas     = $("qrCanvas"),
+      barcodeBox   = $("barcodeBox"),
+      receiptEl    = $("receipt"),
+      statusPill   = $("statusPill"),
+      statusText   = $("statusText"),
+      toastEl      = $("toast");
+
+  /* ---------- seeded visuals: QR + barcode ---------- */
+  /* Real, scannable QR via embedded QRCodeJS, with decorative fallback */
+  var qrCache = { text: null, canvas: null };
+  var qrTimer = null;
+
+  function qrPayload(){
+    var d = domain || "mysli.chek";
+    var base = /^https?:\/\//i.test(d) ? d : "https://" + d;
+    base = base.replace(/\/+$/, "");
+    var thought = thoughtInput.value.trim() || "БЛАБЛАБЛА";
+    var url = base + "/?n=" + currentNumber() + "&t=" + thought + (nickname ? "&nick=" + nickname : "");
+    return encodeURI(url);
+  }
+  function makeQRCanvas(text){
+    if(qrCache.text === text && qrCache.canvas) return qrCache.canvas;
+    if(typeof QRCode === "undefined") return null;
+    var holder = document.createElement("div");
+    holder.style.cssText = "position:absolute;left:-9999px;top:-9999px;width:250px;height:250px;overflow:hidden;";
+    document.body.appendChild(holder);
+    var out = null;
+    try{
+      new QRCode(holder, {
+        text: text,
+        width: 250,
+        height: 250,
+        colorDark: "#211136",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      var src = holder.querySelector("canvas");
+      if(src){
+        out = document.createElement("canvas");
+        out.width = 250; out.height = 250;
+        var c = out.getContext("2d");
+        c.fillStyle = "#ffffff";
+        c.fillRect(0, 0, 250, 250);
+        c.drawImage(src, 0, 0, 250, 250);
+      }
+    }catch(e){
+      out = null;
+    }
+    try{ document.body.removeChild(holder); }catch(e){}
+    if(out) qrCache = { text: text, canvas: out };
+    return out;
+  }
+  function scheduleQR(){
+    clearTimeout(qrTimer);
+    qrTimer = setTimeout(updateQRNow, 200);
+  }
+  function updateQRNow(){
+    var ctx = qrCanvas.getContext("2d");
+    ctx.clearRect(0, 0, qrCanvas.width, qrCanvas.height);
+    drawQR(ctx, 0, 0, qrCanvas.width, qrSeed(), "#211136");
+  }
+
+  function drawPseudoQR(ctx, x, y, size, seedText, ink){
+    var M = 27, cell = size / M;
+    var rnd = mulberry32(hashStr(seedText));
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = ink;
+
+    function inFinder(cx, cy){
+      return (cx < 8 && cy < 8) || (cx > M - 9 && cy < 8) || (cx < 8 && cy > M - 9);
+    }
+    for(var r = 0; r < M; r++){
+      for(var c = 0; c < M; c++){
+        if(inFinder(c, r)) continue;
+        if(r === 6 || c === 6){ if((c + r) % 2 === 0) ctx.fillRect(x + c*cell, y + r*cell, cell, cell); continue; }
+        if(rnd() < 0.42) ctx.fillRect(x + c*cell, y + r*cell, cell + 0.5, cell + 0.5);
+      }
+    }
+    function finder(fx, fy){
+      ctx.fillRect(x + fx*cell, y + fy*cell, 7*cell, 7*cell);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + (fx+1)*cell, y + (fy+1)*cell, 5*cell, 5*cell);
+      ctx.fillStyle = ink;
+      ctx.fillRect(x + (fx+2)*cell, y + (fy+2)*cell, 3*cell, 3*cell);
+    }
+    finder(0, 0); finder(M - 7, 0); finder(0, M - 7);
+    ctx.restore();
+  }
+
+  function drawQR(ctx, x, y, size, seedText, ink){
+    var thought = thoughtInput.value.trim() || "БЛАБЛАБЛА";
+    var variants = [
+      qrPayload(),
+      thought + " · мысль № " + currentNumber(),
+      thought.slice(0, 40)
+    ];
+    for(var i = 0; i < variants.length; i++){
+      var qr = makeQRCanvas(variants[i]);
+      if(qr){
+        ctx.save();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x, y, size, size);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(qr, x, y, size, size);
+        ctx.restore();
+        return;
+      }
+    }
+    drawPseudoQR(ctx, x, y, size, seedText, ink);
+  }
+
+  function barcodeWidths(seedText, totalWidth, gap){
+    var rnd = mulberry32(hashStr("barcode:" + seedText));
+    var choices = [3, 4, 6, 9, 13, 5, 18, 7, 11, 3, 6, 15];
+    var widths = [], sum = 0;
+    while(sum < totalWidth){
+      var w = choices[Math.floor(rnd() * choices.length)];
+      widths.push(w);
+      sum += w + gap;
+    }
+    return widths;
+  }
+
+  /* ---------- render receipt ---------- */
+  function currentNumber(){
+    return issuedNumber !== null ? issuedNumber : counter + 1;
+  }
+  function qrSeed(){
+    return [recThought.textContent, nickname, currentNumber(), recDate.textContent].join("|");
+  }
+
+  function renderDate(){
+    recDate.textContent = pad2(displayDate.getDate()) + "." + pad2(displayDate.getMonth() + 1) + "." + displayDate.getFullYear();
+    recTime.textContent = pad2(displayDate.getHours()) + ":" + pad2(displayDate.getMinutes());
+  }
+
+  function renderReceipt(){
+    var thought = thoughtInput.value.trim();
+    var shown = thought || "БЛАБЛАБЛА";
+    recThought.textContent = shown.toUpperCase();
+
+    recThought.classList.remove("sz-md", "sz-sm");
+    if(shown.length > 42) recThought.classList.add("sz-sm");
+    else if(shown.length > 20) recThought.classList.add("sz-md");
+
+    if(nickname){
+      recNick.textContent = nickname.toUpperCase();
+      recNick.classList.add("has-value");
+      recWho.textContent = nickname;
+    }else{
+      recNick.textContent = "ЗАДАТЬ НИКНЕЙМ";
+      recNick.classList.remove("has-value");
+      recWho.textContent = "";
+    }
+
+    recDomain.textContent = domain || "mysli.chek";
+    var leaveLen = ("Оставить мысль: " + (domain || "")).length;
+    recLeave.style.fontSize = leaveLen > 44 ? "9.5px" : (leaveLen > 36 ? "12px" : "");
+    recNum.textContent = fmt(currentNumber());
+
+    renderDate();
+
+    scheduleQR();
+
+    var widths = barcodeWidths(qrSeed(), 288, 4);
+    barcodeBox.innerHTML = "";
+    widths.forEach(function(w){
+      var bar = document.createElement("i");
+      bar.style.width = w + "px";
+      barcodeBox.appendChild(bar);
+    });
+
+    $("charCount").textContent = thoughtInput.value.length;
+    $("topCounter").textContent = fmt(counter);
+    $("nextNumLead").textContent = fmt(counter + 1);
+    $("progressNum").textContent = fmt(counter);
+    $("progressBar").style.width = Math.max(0.6, Math.min(100, counter / 1000)) + "%";
+
+    if(issuedNumber !== null){
+      statusPill.classList.add("done");
+      statusText.innerHTML = "Чек № <b>" + fmt(issuedNumber) + "</b> выбит · " + escapeHtml(issuedSnapshot ? issuedSnapshot.thought : "");
+    }else{
+      statusPill.classList.remove("done");
+      statusText.textContent = "Живой предпросмотр — следующий чек будет № " + fmt(counter + 1);
+    }
+  }
+
+  function markDirty(){
+    displayDate = new Date();
+    if(issuedNumber !== null){
+      var snap = issuedSnapshot || {};
+      if(thoughtInput.value.trim() !== snap.thought || nickname !== snap.nick){
+        issuedNumber = null;
+        issuedSnapshot = null;
+      }
+    }
+    renderReceipt();
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 3200);
+  }
+
+  /* ---------- printer sound ---------- */
+  function playPrintSound(){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      var ac = new AC();
+      var dur = 0.55;
+      var buffer = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+      var data = buffer.getChannelData(0);
+      for(var i = 0; i < data.length; i++){
+        data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) * 0.25;
+      }
+      var src = ac.createBufferSource(); src.buffer = buffer;
+      var filter = ac.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 1200;
+      var gain = ac.createGain(); gain.gain.value = 0.5;
+      src.connect(filter); filter.connect(gain); gain.connect(ac.destination);
+      src.start();
+      setTimeout(function(){
+        try{
+          var osc = ac.createOscillator(), g2 = ac.createGain();
+          osc.type = "sine"; osc.frequency.value = 880;
+          g2.gain.setValueAtTime(0.12, ac.currentTime);
+          g2.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.18);
+          osc.connect(g2); g2.connect(ac.destination);
+          osc.start(); osc.stop(ac.currentTime + 0.2);
+        }catch(e){}
+      }, 600);
+    }catch(e){}
+  }
+
+  /* ---------- actions ---------- */
+  function printReceipt(){
+    var thought = thoughtInput.value.trim();
+    if(!thought){
+      thoughtInput.classList.remove("shake");
+      void thoughtInput.offsetWidth;
+      thoughtInput.classList.add("shake");
+      thoughtInput.focus();
+      toast("Сначала введи мысль — чек без мысли не печатается 🧾");
+      return;
+    }
+    if(issuedNumber !== null && issuedSnapshot &&
+       issuedSnapshot.thought === thought && issuedSnapshot.nick === nickname){
+      toast("Этот чек № " + fmt(issuedNumber) + " уже выбит. Измени мысль — и будет новый.");
+      return;
+    }
+
+    counter += 1;
+    issuedNumber = counter;
+    issuedSnapshot = { thought: thought, nick: nickname };
+    displayDate = new Date();
+    storeSet("chekCounter", counter);
+
+    history.unshift({
+      n: counter,
+      thought: thought,
+      nick: nickname,
+      ts: displayDate.getTime()
+    });
+    history = history.slice(0, 30);
+    storeSet("chekHistory", history);
+    renderHistory();
+
+    receiptEl.classList.remove("is-printing");
+    void receiptEl.offsetWidth;
+    receiptEl.classList.add("is-printing");
+    playPrintSound();
+
+    renderReceipt();
+    updateQRNow();
+    toast("Чек № " + fmt(counter) + " выбит! Мысль сохранена в ленту 🧾");
+    setTimeout(function(){ receiptEl.classList.remove("is-printing"); }, 1100);
+  }
+
+  function randomIdea(){
+    var idea = IDEAS[Math.floor(Math.random() * IDEAS.length)];
+    thoughtInput.value = idea;
+    markDirty();
+    thoughtInput.focus();
+  }
+
+  function receiptText(){
+    var lines = [
+      (nickname || "ЗАДАТЬ НИКНЕЙМ").toUpperCase(),
+      "***************************",
+      recDate.textContent + "                         " + recTime.textContent,
+      "подумал(а): " + nickname,
+      "",
+      (thoughtInput.value.trim() || "БЛАБЛАБЛА").toUpperCase(),
+      "",
+      "Оставить мысль: " + (domain || "mysli.chek"),
+      "---------------------------",
+      "МЫСЛЬ № " + fmt(currentNumber()) + "  /  100.000"
+    ];
+    return lines.join("\n");
+  }
+
+  function copyText(){
+    var text = receiptText();
+    function done(){ toast("Текст чека скопирован ⧉"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+    }else{ fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- download PNG ---------- */
+  function wrapLines(ctx, text, maxWidth){
+    var words = text.split(/\s+/).filter(Boolean);
+    var lines = [], line = "";
+    words.forEach(function(word){
+      while(ctx.measureText(word).width > maxWidth && word.length > 1){
+        var cut = "";
+        var i = 0;
+        while(i < word.length){
+          var test = cut + word[i];
+          if(ctx.measureText(test).width > maxWidth) break;
+          cut = test; i++;
+        }
+        if(!cut) cut = word[0];
+        lines.push(cut);
+        word = word.slice(cut.length);
+        if(!word) break;
+      }
+      if(!word) return;
+      var testLine = line ? line + " " + word : word;
+      if(ctx.measureText(testLine).width > maxWidth && line){
+        lines.push(line);
+        line = word;
+      }else{
+        line = testLine;
+      }
+    });
+    if(line) lines.push(line);
+    return lines.length ? lines : [""];
+  }
+
+  function downloadPNG(){
+    var W = 880, H = 1380;
+    var pad = 68, innerW = W - pad * 2;
+    var canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    var ink = "#211136", gray = "#8f8c96";
+
+    ctx.fillStyle = "#ececec";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = ink;
+    ctx.textBaseline = "top";
+
+    var y = 56;
+    ctx.font = '700 34px "Courier New", monospace';
+    ctx.fillStyle = nickname ? ink : gray;
+    ctx.textAlign = "left";
+    ctx.fillText((nickname || "ЗАДАТЬ НИКНЕЙМ").toUpperCase(), pad, y);
+    y += 58;
+
+    ctx.fillStyle = ink;
+    ctx.textAlign = "center";
+    ctx.font = '700 34px "Courier New", monospace';
+    ctx.fillText("***************************", W / 2, y);
+    y += 54;
+
+    ctx.font = '700 44px "Courier New", monospace';
+    ctx.textAlign = "left";
+    ctx.fillText(recDate.textContent, pad, y);
+    ctx.textAlign = "right";
+    ctx.fillText(recTime.textContent, W - pad, y);
+    y += 60;
+
+    ctx.textAlign = "left";
+    var whoLine = "подумал(а):" + (nickname ? " " + nickname : "");
+    ctx.fillText(whoLine, pad, y);
+    y += 92;
+
+    var thoughtText = (thoughtInput.value.trim() || "БЛАБЛАБЛА").toUpperCase();
+    var fontSize = thoughtText.length > 42 ? 48 : (thoughtText.length > 20 ? 62 : 80);
+    ctx.font = '900 ' + fontSize + 'px "Courier New", monospace';
+    ctx.textAlign = "center";
+    var tLines = wrapLines(ctx, thoughtText, innerW - 10);
+    tLines.slice(0, 4).forEach(function(line){
+      ctx.fillText(line, W / 2, y);
+      y += fontSize * 1.18;
+    });
+    y += 26;
+
+    var leaveText = "Оставить мысль: " + (domain || "mysli.chek");
+    var leaveSize = 36;
+    ctx.font = '700 ' + leaveSize + 'px "Courier New", monospace';
+    while(ctx.measureText(leaveText).width > innerW && leaveSize > 16){
+      leaveSize -= 2;
+      ctx.font = '700 ' + leaveSize + 'px "Courier New", monospace';
+    }
+    ctx.fillText(leaveText, W / 2, y);
+    y += leaveSize + 14;
+
+    drawQR(ctx, (W - 330) / 2, y, 330, qrSeed(), ink);
+    y += 330 + 44;
+
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([16, 12]);
+    ctx.beginPath();
+    ctx.moveTo(pad, y); ctx.lineTo(W - pad, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    y += 36;
+
+    ctx.font = '700 44px "Courier New", monospace';
+    ctx.textAlign = "left";
+    ctx.fillText("МЫСЛЬ № " + fmt(currentNumber()), pad, y + 10);
+    ctx.textAlign = "center";
+    ctx.fillText("/", W / 2, y + 10);
+    ctx.textAlign = "right";
+    ctx.fillText("100.000", W - pad, y + 10);
+    y += 92;
+
+    var widths = barcodeWidths(qrSeed(), innerW, 10);
+    ctx.fillStyle = ink;
+    var bx = pad;
+    widths.forEach(function(w){
+      if(bx + w > W - pad) return;
+      ctx.fillRect(bx, y, w, 220);
+      bx += w + 10;
+    });
+
+    try{
+      canvas.toBlob(function(blob){
+        if(!blob){ toast("Не получилось сделать PNG 😢"); return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "chek-mysli-" + currentNumber() + ".png";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+        toast("PNG чека № " + fmt(currentNumber()) + " скачан ⬇");
+      }, "image/png");
+    }catch(e){
+      toast("Не получилось сделать PNG — попробуй ещё раз");
+    }
+  }
+
+  /* ---------- history ---------- */
+  function renderHistory(){
+    var list = $("historyList");
+    list.innerHTML = "";
+    var has = history.length > 0;
+    $("historyEmpty").style.display = has ? "none" : "block";
+    $("clearHistoryBtn").style.display = has ? "inline-block" : "none";
+
+    history.forEach(function(item){
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.className = "history-item";
+      btn.type = "button";
+      var d = new Date(item.ts);
+      var meta = pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      btn.innerHTML =
+        '<span class="no">№ ' + fmt(item.n) + '</span>' +
+        '<span class="txt">' + escapeHtml(item.thought) + '</span>' +
+        '<span class="meta">' + (item.nick ? "@" + escapeHtml(item.nick) + " · " : "") + meta + '</span>';
+      btn.title = "Показать этот чек";
+      btn.addEventListener("click", function(){
+        thoughtInput.value = item.thought;
+        nickname = item.nick || "";
+        nickInput.value = nickname;
+        issuedNumber = item.n;
+        issuedSnapshot = { thought: item.thought, nick: nickname };
+        displayDate = new Date(item.ts);
+        renderReceipt();
+        updateQRNow();
+        receiptEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        toast("Чек № " + fmt(item.n) + " снова на экране 🧾");
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+
+  /* ---------- nickname editing on receipt ---------- */
+  function openNickEditor(){
+    recNickInput.value = nickname;
+    recNick.style.display = "none";
+    recNickInput.style.display = "inline-block";
+    recNickInput.focus();
+    recNickInput.select();
+  }
+  function closeNickEditor(save){
+    if(save){
+      nickname = recNickInput.value.trim().slice(0, 24);
+      nickInput.value = nickname;
+      storeSet("chekNick", nickname);
+    }
+    recNickInput.style.display = "none";
+    recNick.style.display = "";
+    markDirty();
+  }
+  pencilBtn.addEventListener("click", openNickEditor);
+  recNick.addEventListener("click", openNickEditor);
+  recNickInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); closeNickEditor(true); }
+    if(e.key === "Escape"){ closeNickEditor(false); }
+  });
+  recNickInput.addEventListener("blur", function(){ closeNickEditor(true); });
+
+  /* ---------- inputs ---------- */
+  thoughtInput.addEventListener("input", markDirty);
+  nickInput.addEventListener("input", function(){
+    nickname = nickInput.value.trim();
+    storeSet("chekNick", nickname);
+    markDirty();
+  });
+  domainInput.addEventListener("input", function(){
+    domain = domainInput.value.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").replace(/\s+/g, "");
+    storeSet("chekDomain", domain);
+    renderReceipt();
+  });
+  thoughtInput.addEventListener("keydown", function(e){
+    if((e.ctrlKey || e.metaKey) && e.key === "Enter"){
+      e.preventDefault();
+      printReceipt();
+    }
+  });
+
+  $("thoughtForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    printReceipt();
+  });
+  $("randomBtn").addEventListener("click", randomIdea);
+  $("downloadBtn").addEventListener("click", downloadPNG);
+  $("copyBtn").addEventListener("click", copyText);
+  $("clearHistoryBtn").addEventListener("click", function(){
+    history = [];
+    storeSet("chekHistory", history);
+    renderHistory();
+    toast("Лента очищена. Счётчик чеков не трогаем 😉");
+  });
+
+  /* ---------- chips & marquee ---------- */
+  var chipsBox = $("ideaChips");
+  IDEAS.slice(0, 6).forEach(function(idea){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = idea;
+    b.addEventListener("click", function(){
+      thoughtInput.value = idea;
+      markDirty();
+      thoughtInput.focus();
+    });
+    chipsBox.appendChild(b);
+  });
+
+  var marqueeItems = IDEAS.concat(["Вася", "все к дк", "ром пом пом", "хахапхпха"])
+    .map(function(t){ return "<span><b>" + escapeHtml(t) + "</b></span><i>✦</i>"; })
+    .join("");
+  $("marqueeTrack").innerHTML = marqueeItems + marqueeItems;
+
+  /* ---------- init ---------- */
+  nickInput.value = nickname;
+  domainInput.value = domain || "mysli.chek";
+  if(!domainInput.value) domain = "mysli.chek";
+  renderHistory();
+  renderReceipt();
+
+  setInterval(function(){
+    if(issuedNumber === null){
+      displayDate = new Date();
+      renderDate();
+    }
+  }, 20000);
+})();
+</script>
 </body>
 </html>
